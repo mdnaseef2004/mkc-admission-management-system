@@ -1,0 +1,427 @@
+import '../models/admin_role.dart';
+import '../models/admission_models.dart';
+import '../theme/app_colors.dart';
+import '../widgets/status_badge.dart';
+
+const List<InstitutionItem> kSeedInstitutions = [
+  InstitutionItem(
+    id: 'inst-1',
+    name: 'MKC School of Engineering & Tech',
+    shortCode: 'MSET',
+    contactPhone: '+91 495 296 1101',
+    email: 'eng.admin@mkc.edu',
+    crestColor: AppColors.royalBlue,
+  ),
+  InstitutionItem(
+    id: 'inst-2',
+    name: 'Markaz Unani Medical College',
+    shortCode: 'MUMC',
+    contactPhone: '+91 495 296 1102',
+    email: 'unani.admin@mkc.edu',
+    crestColor: AppColors.statusCompleted,
+  ),
+  InstitutionItem(
+    id: 'inst-3',
+    name: 'MKC School of Management',
+    shortCode: 'MSOM',
+    contactPhone: '+91 495 296 1103',
+    email: 'mgmt.admin@mkc.edu',
+    crestColor: AppColors.violet,
+  ),
+  InstitutionItem(
+    id: 'inst-4',
+    name: 'MKC Law & Public Policy Academy',
+    shortCode: 'MLPA',
+    contactPhone: '+91 495 296 1104',
+    email: 'law.admin@mkc.edu',
+    crestColor: AppColors.deepNavy,
+  ),
+  InstitutionItem(
+    id: 'inst-5',
+    name: 'Markaz International Academy',
+    shortCode: 'MIA',
+    contactPhone: '+91 495 296 1105',
+    email: 'school.admin@mkc.edu',
+    crestColor: AppColors.skyBlue,
+  ),
+];
+
+const List<AdmissionAdminAccount> kSeedAdmissionAdmins = [
+  AdmissionAdminAccount(
+    id: 'adm-1',
+    name: 'Amina Farooq',
+    email: 'admissions@mkc.edu',
+    phoneNumber: '+91 98470 10001',
+    password: 'MKC@2026',
+  ),
+];
+
+const List<SuperAdminAccount> kSeedSuperAdmins = [
+  SuperAdminAccount(
+    id: 'super-1',
+    name: 'Dr. Tariq Al-Mansoor',
+    email: 'superadmin@mkc.edu',
+    phoneNumber: '+91 98470 90001',
+    password: 'MKC@2026',
+  ),
+];
+
+const List<CourseItem> kSeedCourses = [
+  // MKC School of Engineering & Tech (inst-1)
+  CourseItem(
+    id: 'c-1',
+    institutionId: 'inst-1',
+    code: 'BTECH-CS',
+    name: 'B.Tech Computer Science & AI',
+    category: EducationCategory.ug,
+  ),
+  CourseItem(
+    id: 'c-2',
+    institutionId: 'inst-1',
+    code: 'BCA-DS',
+    name: 'BCA Data Science & Cloud',
+    category: EducationCategory.ug,
+  ),
+  CourseItem(
+    id: 'c-7',
+    institutionId: 'inst-1',
+    code: 'MTECH-AI',
+    name: 'M.Tech Artificial Intelligence',
+    category: EducationCategory.pg,
+  ),
+  // Markaz Unani Medical College (inst-2)
+  CourseItem(
+    id: 'c-3',
+    institutionId: 'inst-2',
+    code: 'BUMS',
+    name: 'Bachelor of Unani Medicine (BUMS)',
+    category: EducationCategory.ug,
+  ),
+  // MKC School of Management (inst-3)
+  CourseItem(
+    id: 'c-4',
+    institutionId: 'inst-3',
+    code: 'BBA-GF',
+    name: 'BBA Global Finance',
+    category: EducationCategory.ug,
+  ),
+  CourseItem(
+    id: 'c-6',
+    institutionId: 'inst-3',
+    code: 'MBA-IB',
+    name: 'MBA International Business',
+    category: EducationCategory.pg,
+  ),
+  // MKC Law & Public Policy Academy (inst-4)
+  CourseItem(
+    id: 'c-5',
+    institutionId: 'inst-4',
+    code: 'BALLB',
+    name: 'BA LLB (Hons.) Integrated Law',
+    category: EducationCategory.ug,
+  ),
+  CourseItem(
+    id: 'c-8',
+    institutionId: 'inst-4',
+    code: 'LLM',
+    name: 'LL.M Corporate & Public Law',
+    category: EducationCategory.pg,
+  ),
+  // Markaz International Academy (inst-5)
+  CourseItem(
+    id: 'c-9',
+    institutionId: 'inst-5',
+    code: 'HS-SCI',
+    name: 'Plus Two Science (PCM / PCB)',
+    category: EducationCategory.higherSecondary,
+  ),
+  CourseItem(
+    id: 'c-10',
+    institutionId: 'inst-5',
+    code: 'HS-COM',
+    name: 'Plus Two Commerce & Finance',
+    category: EducationCategory.higherSecondary,
+  ),
+  CourseItem(
+    id: 'c-11',
+    institutionId: 'inst-5',
+    code: 'HS-HUM',
+    name: 'Plus Two Humanities',
+    category: EducationCategory.higherSecondary,
+  ),
+  CourseItem(
+    id: 'c-12',
+    institutionId: 'inst-5',
+    code: 'SEC-9-10',
+    name: 'Secondary School (Grade 8 - 10)',
+    category: EducationCategory.secondary,
+  ),
+  CourseItem(
+    id: 'c-13',
+    institutionId: 'inst-5',
+    code: 'PRI-5-7',
+    name: 'Upper Primary (Grade 5 - 7)',
+    category: EducationCategory.primary,
+  ),
+  CourseItem(
+    id: 'c-14',
+    institutionId: 'inst-5',
+    code: 'LP-1-4',
+    name: 'Lower Primary (Grade 1 - 4)',
+    category: EducationCategory.lowerPrimary,
+  ),
+];
+
+List<AdmissionRecord> buildSeedAdmissions() {
+  final now = DateTime.now();
+  return [
+    AdmissionRecord(
+      id: 'adm-rec-1',
+      admissionId: 'MKC-2026-01042',
+      studentName: 'Muhammed Anas K.',
+      state: 'Kerala',
+      district: 'Kozhikode',
+      place: 'Kaithapoyil',
+      pinCode: '673586',
+      phoneNumber: '+91 98951 44210',
+      educationCategory: EducationCategory.ug,
+      courseName: 'B.Tech Computer Science & AI',
+      institutionId: 'inst-1',
+      institutionName: 'MKC School of Engineering & Tech',
+      institutionPhone: '+91 495 296 1101',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.processing,
+      createdAt: now.subtract(const Duration(hours: 2)),
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.processing,
+          changedBy: 'Amina Farooq',
+          changedAt: now.subtract(const Duration(hours: 2)),
+          notes: 'Enquiry registered & forwarded to MSET desk',
+        ),
+      ],
+    ),
+    AdmissionRecord(
+      id: 'adm-rec-2',
+      admissionId: 'MKC-2026-01041',
+      studentName: 'Fathima Nihad',
+      state: 'Kerala',
+      district: 'Kozhikode',
+      place: 'Thamarassery',
+      pinCode: '673573',
+      phoneNumber: '+91 97452 63109',
+      educationCategory: EducationCategory.ug,
+      courseName: 'Bachelor of Unani Medicine (BUMS)',
+      institutionId: 'inst-2',
+      institutionName: 'Markaz Unani Medical College',
+      institutionPhone: '+91 495 296 1102',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.completed,
+      createdAt: now.subtract(const Duration(days: 2)),
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.processing,
+          changedBy: 'Amina Farooq',
+          changedAt: now.subtract(const Duration(days: 4)),
+          notes: 'NEET score verified',
+        ),
+        StatusHistoryEntry(
+          status: AdmissionStatus.completed,
+          changedBy: 'Dr. Huda Siddiqui',
+          changedAt: now.subtract(const Duration(days: 2)),
+          notes: 'Seat confirmed & fee paid',
+        ),
+      ],
+    ),
+    AdmissionRecord(
+      id: 'adm-rec-3',
+      admissionId: 'MKC-2026-01040',
+      studentName: 'Salmanul Faris M.',
+      state: 'Kerala',
+      district: 'Ernakulam',
+      place: 'Kochi',
+      pinCode: '682001',
+      phoneNumber: '+91 80891 77412',
+      educationCategory: EducationCategory.ug,
+      courseName: 'BBA Global Finance',
+      institutionId: 'inst-3',
+      institutionName: 'MKC School of Management',
+      institutionPhone: '+91 495 296 1103',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.processing,
+      createdAt: now.subtract(const Duration(days: 1)),
+      processingComments: [
+        ProcessingCommentEntry(
+          id: 'pc-seed-1',
+          authorRole: AdminRole.institutionAdmin,
+          authorName: 'Prof. Salma Kareem (MKCSM)',
+          comment: 'Waiting for original mark sheet verification from student',
+          createdAt: now.subtract(const Duration(days: 1)),
+        ),
+        ProcessingCommentEntry(
+          id: 'pc-seed-2',
+          authorRole: AdminRole.admissionAdmin,
+          authorName: 'Amina Farooq',
+          comment: 'Followed up with parent; soft copy promised by tomorrow',
+          createdAt: now.subtract(const Duration(days: 1)),
+        ),
+      ],
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.processing,
+          changedBy: 'Amina Farooq',
+          changedAt: now.subtract(const Duration(days: 1)),
+          notes: 'Awaiting counselor callback',
+        ),
+      ],
+    ),
+    AdmissionRecord(
+      id: 'adm-rec-4',
+      admissionId: 'MKC-2026-01039',
+      studentName: 'Ayesha Mariam',
+      state: 'Kerala',
+      district: 'Malappuram',
+      place: 'Manjeri',
+      pinCode: '676121',
+      phoneNumber: '+91 96334 50821',
+      educationCategory: EducationCategory.ug,
+      courseName: 'BA LLB (Hons.) Integrated Law',
+      institutionId: 'inst-4',
+      institutionName: 'MKC Law & Public Policy Academy',
+      institutionPhone: '+91 495 296 1104',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.processing,
+      createdAt: now.subtract(const Duration(days: 3)),
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.processing,
+          changedBy: 'Amina Farooq',
+          changedAt: now.subtract(const Duration(days: 3)),
+          notes: 'Requested Transfer Certificate scan',
+        ),
+      ],
+    ),
+    AdmissionRecord(
+      id: 'adm-rec-5',
+      admissionId: 'MKC-2026-01038',
+      studentName: 'Ibrahim Shareef',
+      state: 'Telangana',
+      district: 'Hyderabad',
+      place: 'Banjara Hills',
+      pinCode: '500034',
+      phoneNumber: '+91 99612 31045',
+      educationCategory: EducationCategory.pg,
+      courseName: 'MBA International Business',
+      institutionId: 'inst-3',
+      institutionName: 'MKC School of Management',
+      institutionPhone: '+91 495 296 1103',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.completed,
+      createdAt: now.subtract(const Duration(days: 6)),
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.completed,
+          changedBy: 'Prof. Salma Kareem',
+          changedAt: now.subtract(const Duration(days: 5)),
+          notes: 'Interview cleared & enrolled',
+        ),
+      ],
+    ),
+    AdmissionRecord(
+      id: 'adm-rec-6',
+      admissionId: 'MKC-2026-01037',
+      studentName: 'Danish Raza',
+      state: 'Delhi',
+      district: 'New Delhi',
+      place: 'Okhla',
+      pinCode: '110025',
+      phoneNumber: '+91 91234 78219',
+      educationCategory: EducationCategory.ug,
+      courseName: 'BCA Data Science & Cloud',
+      institutionId: 'inst-1',
+      institutionName: 'MKC School of Engineering & Tech',
+      institutionPhone: '+91 495 296 1101',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.denied,
+      createdAt: now.subtract(const Duration(days: 8)),
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.denied,
+          changedBy: 'Dr. Ashfaq Rahman',
+          changedAt: now.subtract(const Duration(days: 7)),
+          notes: 'Did not meet minimum mathematics eligibility criteria',
+        ),
+      ],
+    ),
+    AdmissionRecord(
+      id: 'adm-rec-7',
+      admissionId: 'MKC-2026-01036',
+      studentName: 'Zainab Banu',
+      state: 'Karnataka',
+      district: 'Bengaluru Urban',
+      place: 'Indiranagar',
+      pinCode: '560038',
+      phoneNumber: '+91 94481 90344',
+      educationCategory: EducationCategory.higherSecondary,
+      courseName: 'Plus Two Science (PCM / PCB)',
+      institutionId: 'inst-5',
+      institutionName: 'Markaz International Academy',
+      institutionPhone: '+91 495 296 1105',
+      handledById: 'adm-2',
+      handledByName: 'Amina Farooq',
+      status: AdmissionStatus.completed,
+      createdAt: now.subtract(const Duration(days: 12)),
+      statusHistory: [
+        StatusHistoryEntry(
+          status: AdmissionStatus.completed,
+          changedBy: 'Principal Office',
+          changedAt: now.subtract(const Duration(days: 10)),
+          notes: 'Admitted to residential batch',
+        ),
+      ],
+    ),
+  ];
+}
+
+List<FollowUpItem> buildSeedFollowUps() {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day, 15, 30);
+  return [
+    FollowUpItem(
+      id: 'fu-1',
+      admissionId: 'MKC-2026-01042',
+      studentName: 'Muhammed Anas K.',
+      dueDate: today,
+      notes: 'Confirm parent campus visit timing & hostel preference.',
+    ),
+    FollowUpItem(
+      id: 'fu-2',
+      admissionId: 'MKC-2026-01040',
+      studentName: 'Salmanul Faris M.',
+      dueDate: today.add(const Duration(hours: 2)),
+      notes: 'Follow up on 12th Commerce marksheet copy.',
+    ),
+    FollowUpItem(
+      id: 'fu-3',
+      admissionId: 'MKC-2026-01039',
+      studentName: 'Ayesha Mariam',
+      dueDate: now.subtract(const Duration(days: 1)),
+      notes: 'Overdue: Collect Transfer Certificate from previous school.',
+    ),
+    FollowUpItem(
+      id: 'fu-4',
+      admissionId: 'MKC-2026-01041',
+      studentName: 'Fathima Nihad',
+      dueDate: now.subtract(const Duration(days: 3)),
+      notes: 'Completed enrollment orientation call.',
+      isCompleted: true,
+      completedAt: now.subtract(const Duration(days: 2)),
+    ),
+  ];
+}
