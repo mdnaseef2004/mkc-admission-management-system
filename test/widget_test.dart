@@ -739,7 +739,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('All MKC Admissions'), findsOneWidget);
     expect(find.text('MKC-2026-01041'), findsOneWidget);
-    expect(find.text('Delete'), findsNothing);
+    expect(find.text('Delete'), findsAtLeastNWidgets(1));
     expect(find.text('Remove'), findsNothing);
     expect(find.text('Edit (Override)'), findsAtLeastNWidgets(1));
 
@@ -758,6 +758,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hidden: Both'), findsNothing);
 
+    await tester.ensureVisible(find.text('Edit (Override)').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit (Override)').first);
     await tester.pumpAndSettle();
     expect(find.text('Save Changes'), findsOneWidget);

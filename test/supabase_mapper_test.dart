@@ -12,6 +12,7 @@ import 'package:mkc_admission/features/admission_admin/presentation/admission_da
 import 'package:mkc_admission/features/admission_admin/presentation/admission_records_screen.dart';
 import 'package:mkc_admission/features/institution_admin/presentation/institution_applications_screen.dart';
 import 'package:mkc_admission/features/institution_admin/presentation/institution_dashboard_screen.dart';
+import 'package:mkc_admission/features/super_admin/presentation/super_admissions_screen.dart';
 
 void main() {
   test('MkcSupabaseService stays disabled when not initialized in tests', () {
@@ -390,4 +391,70 @@ void main() {
     expect(find.text('MKC-2026-01042'), findsOneWidget);
     expect(find.text('Muhammed Anas K.'), findsNothing);
   });
+
+  testWidgets(
+    'Only Super Admin can delete admission enquiries from SuperAdmissionsScreen',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(admissionsProvider.notifier);
+
+      // Non-Super Admins are strictly blocked from deleting admissions
+      expect(
+        notifier.deleteAdmission(
+          byRole: AdminRole.admissionAdmin,
+          admissionId: 'MKC-2026-01042',
+        ),
+        isFalse,
+      );
+      expect(
+        notifier.deleteAdmission(
+          byRole: AdminRole.institutionAdmin,
+          admissionId: 'MKC-2026-01042',
+        ),
+        isFalse,
+      );
+      expect(
+        container
+            .read(admissionsProvider)
+            .records
+            .any((r) => r.admissionId == 'MKC-2026-01042'),
+        isTrue,
+      );
+
+      // Render SuperAdmissionsScreen and confirm deleting MKC-2026-01042
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(body: SuperAdmissionsScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MKC-2026-01042'), findsOneWidget);
+      expect(find.text('Delete'), findsAtLeastNWidgets(1));
+
+      await tester.tap(find.text('Delete').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete Admission Enquiry?'), findsOneWidget);
+
+      await tester.tap(find.text('Delete Enquiry'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('MKC-2026-01042'), findsNothing);
+      expect(
+        container
+            .read(admissionsProvider)
+            .records
+            .any((r) => r.admissionId == 'MKC-2026-01042'),
+        isFalse,
+      );
+    },
+  );
 }

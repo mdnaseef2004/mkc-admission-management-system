@@ -504,6 +504,31 @@ class MkcSupabaseService {
     await _broadcastPortalRefresh('visibility');
   }
 
+  /// Permanently deletes an admission enquiry row and its cascaded history/comments/follow-ups.
+  /// Strictly limited to Super Admin sessions by both client check and Postgres RLS/trigger.
+  static Future<void> deleteAdmission(String admissionRecordId) async {
+    final c = client;
+    if (c == null) return;
+    final activeRole = c.auth.currentUser?.appMetadata['role'] as String?;
+    if (activeRole != 'super_admin') {
+      throw Exception(
+        'Only Super Admin can delete admission enquiry records.',
+      );
+    }
+    final deleted = await c
+        .from('admissions')
+        .delete()
+        .eq('id', admissionRecordId)
+        .select('id')
+        .maybeSingle();
+    if (deleted == null) {
+      throw Exception(
+        'Admission deletion was rejected. Ensure you are signed in as Super Admin.',
+      );
+    }
+    await _broadcastPortalRefresh('admission_deleted');
+  }
+
   static Future<void> _broadcastPortalRefresh(String reason) async {
     final ch = _activeSyncChannel;
     if (ch == null) return;

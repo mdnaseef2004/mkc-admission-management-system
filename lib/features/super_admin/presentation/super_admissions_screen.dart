@@ -18,7 +18,7 @@ import '../../institution_admin/presentation/widgets/status_decision_sheet.dart'
 import 'widgets/admin_credential_sheets.dart';
 
 /// System-wide Admissions Manager exclusive to Super Admin.
-/// Includes Completed-admission edit & status override privileges and zero delete access.
+/// Includes Completed-admission edit, status override, visibility control, and Super-Admin-only delete privileges.
 class SuperAdmissionsScreen extends ConsumerStatefulWidget {
   const SuperAdmissionsScreen({super.key});
 
@@ -650,6 +650,34 @@ class _SuperAdmissionsScreenState extends ConsumerState<SuperAdmissionsScreen> {
                                       style: FilledButton.styleFrom(
                                         backgroundColor: AppColors.royalBlue,
                                         foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        minimumSize: const Size(0, 32),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () => showDeleteAdmissionDialog(
+                                        context: context,
+                                        ref: ref,
+                                        record: rec,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 15,
+                                      ),
+                                      label: const Text('Delete'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.statusDenied,
+                                        side: BorderSide(
+                                          color: AppColors.statusDenied
+                                              .withValues(alpha: 0.45),
+                                        ),
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
                                           vertical: 6,

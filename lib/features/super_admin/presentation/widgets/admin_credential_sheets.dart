@@ -107,6 +107,65 @@ Future<void> showChangeAdminPasswordSheet({
   );
 }
 
+/// Prompts Super Admin to confirm permanently deleting an admission enquiry
+/// record (along with its cascaded history, comments, and follow-ups).
+/// Returns `true` if the enquiry was deleted.
+Future<bool> showDeleteAdmissionDialog({
+  required BuildContext context,
+  required WidgetRef ref,
+  required AdmissionRecord record,
+}) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Delete Admission Enquiry?'),
+      content: Text(
+        'Permanently delete ${record.studentName} (${record.admissionId}) for ${record.courseName}?\n\n'
+        'This removes the enquiry record, status history, processing comments, and follow-ups. This action cannot be undone.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.statusDenied,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text('Delete Enquiry'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return false;
+
+  final ok = ref.read(admissionsProvider.notifier).deleteAdmission(
+        byRole: AdminRole.superAdmin,
+        admissionId: record.admissionId,
+        onPersistError: (err) {
+          messenger
+            ?..clearSnackBars()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('Could not delete enquiry: $err'),
+                backgroundColor: AppColors.statusDenied,
+              ),
+            );
+        },
+      );
+  if (ok) {
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text('Deleted admission enquiry ${record.admissionId}.'),
+      ),
+    );
+  }
+  return ok;
+}
+
 /// Opens a Super-Admin-only sheet to hide/unhide an admission from
 /// Admission Admin, Institution, Both, or make Visible to All.
 Future<void> showVisibilityControlSheet({

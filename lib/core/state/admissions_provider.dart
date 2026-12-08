@@ -1044,6 +1044,40 @@ class AdmissionsNotifier extends Notifier<AdmissionsState> {
     return updated;
   }
 
+  /// Permanently deletes an admission enquiry record and its follow-ups.
+  /// Restricted strictly to [AdminRole.superAdmin]; Admission Admin and Institution Admin return `false`.
+  bool deleteAdmission({
+    required AdminRole? byRole,
+    required String admissionId,
+    void Function(String message)? onPersistError,
+  }) {
+    if (byRole != AdminRole.superAdmin) return false;
+    final idx = state.records.indexWhere((r) => r.admissionId == admissionId);
+    if (idx == -1) return false;
+
+    final target = state.records[idx];
+    final updatedRecords = [...state.records]..removeAt(idx);
+    final updatedFollowUps =
+        state.followUps.where((f) => f.admissionId != admissionId).toList();
+    state = state.copyWith(
+      records: updatedRecords,
+      followUps: updatedFollowUps,
+    );
+    if (MkcSupabaseService.isEnabled) {
+      unawaited(
+        MkcSupabaseService.deleteAdmission(target.id).catchError((
+          Object e,
+        ) async {
+          await syncFromSupabase(
+            role: _activeSyncRole ?? AdminRole.superAdmin,
+          );
+          onPersistError?.call(e.toString());
+        }),
+      );
+    }
+    return true;
+  }
+
   /// Updates an admission status during Institution Admin review or Super Admin override.
   /// Completed admissions remain locked for non-Super Admins.
   AdmissionRecord? updateAdmissionStatus({

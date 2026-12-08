@@ -345,6 +345,34 @@ class AdmissionDetailScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              final deleted = await showDeleteAdmissionDialog(
+                                context: context,
+                                ref: ref,
+                                record: rec,
+                              );
+                              if (deleted && context.mounted) {
+                                Navigator.of(context).pop();
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 17,
+                            ),
+                            label: const Text('Delete Admission Enquiry'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.statusDenied,
+                              side: BorderSide(
+                                color: AppColors.statusDenied
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                       if (!canContact) ...[
                         const SizedBox(height: 8),
