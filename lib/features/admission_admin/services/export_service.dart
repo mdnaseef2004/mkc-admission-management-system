@@ -596,25 +596,32 @@ class AdmissionExportService {
     required List<InstitutionItem> institutions,
     required List<CourseItem> courses,
     required List<AdmissionRecord> records,
+    required List<AdmissionAdminAccount> admins,
   }) {
+    final redBorder = PdfColor.fromHex('#DC2626');
+    final redHeaderFill = PdfColor.fromHex('#FEE2E2');
+    final redSoftFill = PdfColor.fromHex('#FEF2F2');
+    final redTableBorder = pw.TableBorder.all(color: redBorder, width: 0.9);
+    const black = PdfColors.black;
+
     final widgets = <pw.Widget>[
-      pw.SizedBox(height: 14),
+      pw.SizedBox(height: 12),
+      pw.Divider(color: redBorder, thickness: 1.0),
+      pw.SizedBox(height: 10),
       pw.Text(
-        'Institution Names (${institutions.length})',
+        'Table 01: Admission Admin Summary (${admins.length})',
         style: pw.TextStyle(
           fontSize: 11,
           fontWeight: pw.FontWeight.bold,
-          color: PdfColor.fromHex('#14213D'),
+          color: black,
         ),
       ),
       pw.SizedBox(height: 6),
       pw.TableHelper.fromTextArray(
         headers: const [
           '#',
-          'Institution Name',
-          'Short Code',
-          'Number of Courses',
-          'Total Enquiries',
+          'Admission Admin Name',
+          'Total Enquiry',
           'Completed',
           'Processing',
           'Denied',
@@ -622,11 +629,63 @@ class AdmissionExportService {
         headerStyle: pw.TextStyle(
           fontSize: 8.5,
           fontWeight: pw.FontWeight.bold,
-          color: PdfColors.white,
+          color: black,
         ),
-        headerDecoration: pw.BoxDecoration(color: PdfColor.fromHex('#14213D')),
-        cellStyle: const pw.TextStyle(fontSize: 8.5),
+        headerDecoration: pw.BoxDecoration(color: redHeaderFill),
+        oddRowDecoration: pw.BoxDecoration(color: redSoftFill),
+        cellStyle: const pw.TextStyle(fontSize: 8.5, color: black),
+        cellPadding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5.5),
+        border: redTableBorder,
+        data: List.generate(admins.length, (i) {
+          final admin = admins[i];
+          final adminRecs = admins.length == 1 && admin.id == 'scope-admin'
+              ? records
+              : records
+                  .where((r) => matchesAdmissionAdmin(r, admin))
+                  .toList();
+          final admSum = _summary(adminRecs);
+          return [
+            '${i + 1}',
+            _pdfSafeText(admin.name),
+            '${admSum.total}',
+            '${admSum.completed}',
+            '${admSum.processing}',
+            '${admSum.denied}',
+          ];
+        }),
+      ),
+      pw.SizedBox(height: 12),
+      pw.Divider(color: redBorder, thickness: 1.0),
+      pw.SizedBox(height: 10),
+      pw.Text(
+        'Table 02: Institutions Summary (${institutions.length})',
+        style: pw.TextStyle(
+          fontSize: 11,
+          fontWeight: pw.FontWeight.bold,
+          color: black,
+        ),
+      ),
+      pw.SizedBox(height: 6),
+      pw.TableHelper.fromTextArray(
+        headers: const [
+          '#',
+          'Institution Name',
+          'Number of Courses',
+          'Total Enquiry',
+          'Completed',
+          'Processing',
+          'Denied',
+        ],
+        headerStyle: pw.TextStyle(
+          fontSize: 8.5,
+          fontWeight: pw.FontWeight.bold,
+          color: black,
+        ),
+        headerDecoration: pw.BoxDecoration(color: redHeaderFill),
+        oddRowDecoration: pw.BoxDecoration(color: redSoftFill),
+        cellStyle: const pw.TextStyle(fontSize: 8.5, color: black),
         cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        border: redTableBorder,
         data: List.generate(institutions.length, (i) {
           final inst = institutions[i];
           final instCourses =
@@ -637,7 +696,6 @@ class AdmissionExportService {
           return [
             '${i + 1}',
             _pdfSafeText(inst.name),
-            _pdfSafeText(inst.shortCode),
             '${instCourses.length}',
             '${sum.total}',
             '${sum.completed}',
@@ -646,23 +704,15 @@ class AdmissionExportService {
           ];
         }),
       ),
-      pw.SizedBox(height: 14),
+      pw.SizedBox(height: 12),
+      pw.Divider(color: redBorder, thickness: 1.0),
+      pw.SizedBox(height: 10),
     ];
 
-    final usedColors = <int>{};
-    final colorCache = <String, int>{};
+    final matchedInstIds = <String>{for (final inst in institutions) inst.id};
 
     for (var idx = 0; idx < institutions.length; idx++) {
       final inst = institutions[idx];
-      final accent = _resolveInstitutionAccentPdfColor(
-        institutionKey: inst.id,
-        matchedInstitution: inst,
-        colorCache: colorCache,
-        usedColors: usedColors,
-      );
-      final headerTint = _tintWithWhite(accent, 0.12);
-      final altRowTint = _tintWithWhite(accent, 0.04);
-
       final instRecords =
           records.where((r) => r.institutionId == inst.id).toList();
       final instSum = _summary(instRecords);
@@ -688,6 +738,14 @@ class AdmissionExportService {
         }
       }
 
+      if (idx > 0) {
+        widgets.addAll([
+          pw.SizedBox(height: 10),
+          pw.Divider(color: redBorder, thickness: 1.0),
+          pw.SizedBox(height: 10),
+        ]);
+      }
+
       widgets.add(
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(
@@ -695,12 +753,8 @@ class AdmissionExportService {
             vertical: 9,
           ),
           decoration: pw.BoxDecoration(
-            color: headerTint,
-            border: pw.Border(
-              left: pw.BorderSide(color: accent, width: 5),
-              top: pw.BorderSide(color: accent, width: 1),
-              right: pw.BorderSide(color: accent, width: 1),
-            ),
+            color: redSoftFill,
+            border: pw.Border.all(color: redBorder, width: 1.0),
           ),
           child: pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -710,18 +764,18 @@ class AdmissionExportService {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      '${idx + 1}. ${_pdfSafeText(inst.name)} (${_pdfSafeText(inst.shortCode)})',
+                      '${idx + 1}. ${_pdfSafeText(inst.name)}',
                       style: pw.TextStyle(
                         fontSize: 11,
                         fontWeight: pw.FontWeight.bold,
-                        color: PdfColor.fromHex('#14213D'),
+                        color: black,
                       ),
                     ),
                     pw.Text(
-                      'Number of Courses: ${courseNames.length} | Total Enquiries: ${instSum.total} | Completed: ${instSum.completed} | Processing: ${instSum.processing} | Denied: ${instSum.denied}',
-                      style: pw.TextStyle(
+                      'Number of Courses: ${courseNames.length} | Total Enquiry: ${instSum.total} | Completed: ${instSum.completed} | Processing: ${instSum.processing} | Denied: ${instSum.denied}',
+                      style: const pw.TextStyle(
                         fontSize: 8.5,
-                        color: PdfColor.fromHex('#475569'),
+                        color: black,
                       ),
                     ),
                   ],
@@ -733,7 +787,8 @@ class AdmissionExportService {
                   vertical: 4,
                 ),
                 decoration: pw.BoxDecoration(
-                  color: accent,
+                  color: redHeaderFill,
+                  border: pw.Border.all(color: redBorder, width: 0.8),
                   borderRadius: pw.BorderRadius.circular(4),
                 ),
                 child: pw.Text(
@@ -741,7 +796,7 @@ class AdmissionExportService {
                   style: pw.TextStyle(
                     fontSize: 8.5,
                     fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.white,
+                    color: black,
                   ),
                 ),
               ),
@@ -749,20 +804,18 @@ class AdmissionExportService {
           ),
         ),
       );
+      widgets.add(pw.SizedBox(height: 6));
       if (courseNames.isEmpty) {
         widgets.add(
           pw.Container(
             width: double.infinity,
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: accent, width: 0.8),
+              border: pw.Border.all(color: redBorder, width: 0.9),
             ),
             child: pw.Text(
-              'No courses configured for ${_pdfSafeText(inst.shortCode)} yet.',
-              style: pw.TextStyle(
-                fontSize: 9,
-                color: PdfColor.fromHex('#64748B'),
-              ),
+              'No courses configured for ${_pdfSafeText(inst.name)} yet.',
+              style: const pw.TextStyle(fontSize: 9, color: black),
             ),
           ),
         );
@@ -772,7 +825,7 @@ class AdmissionExportService {
             headers: const [
               '#',
               'Course Name',
-              'Total Enquiries',
+              'Total Enquiry',
               'Completed',
               'Processing',
               'Denied',
@@ -781,29 +834,16 @@ class AdmissionExportService {
             headerStyle: pw.TextStyle(
               fontSize: 8.5,
               fontWeight: pw.FontWeight.bold,
-              color: PdfColors.white,
+              color: black,
             ),
-            headerDecoration: pw.BoxDecoration(color: accent),
-            oddRowDecoration: pw.BoxDecoration(color: altRowTint),
-            cellStyle: const pw.TextStyle(fontSize: 8.5),
+            headerDecoration: pw.BoxDecoration(color: redHeaderFill),
+            oddRowDecoration: pw.BoxDecoration(color: redSoftFill),
+            cellStyle: const pw.TextStyle(fontSize: 8.5, color: black),
             cellPadding: const pw.EdgeInsets.symmetric(
               horizontal: 8,
               vertical: 5,
             ),
-            border: pw.TableBorder(
-              top: pw.BorderSide(color: accent, width: 1),
-              left: pw.BorderSide(color: accent, width: 1),
-              right: pw.BorderSide(color: accent, width: 1),
-              bottom: pw.BorderSide(color: accent, width: 1),
-              horizontalInside: pw.BorderSide(
-                color: _tintWithWhite(accent, 0.45),
-                width: 0.65,
-              ),
-              verticalInside: pw.BorderSide(
-                color: _tintWithWhite(accent, 0.45),
-                width: 0.65,
-              ),
-            ),
+            border: redTableBorder,
             data: List.generate(courseNames.length, (cIdx) {
               final cname = courseNames[cIdx];
               final matchedCourse = courseMap[cname.toLowerCase()];
@@ -831,7 +871,144 @@ class AdmissionExportService {
           ),
         );
       }
-      widgets.add(pw.SizedBox(height: 12));
+
+      widgets.addAll([
+        pw.SizedBox(height: 10),
+        pw.Divider(color: redBorder, thickness: 0.9),
+        pw.SizedBox(height: 8),
+        pw.Text(
+          'Enquiry Data - ${_pdfSafeText(inst.name)} (${instRecords.length})',
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: black,
+          ),
+        ),
+        pw.SizedBox(height: 6),
+      ]);
+
+      if (instRecords.isEmpty) {
+        widgets.add(
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.all(10),
+            decoration: pw.BoxDecoration(
+              color: redSoftFill,
+              border: pw.Border.all(color: redBorder, width: 0.9),
+            ),
+            child: pw.Text(
+              'No student enquiry records found for ${_pdfSafeText(inst.name)}.',
+              style: const pw.TextStyle(fontSize: 8.5, color: black),
+            ),
+          ),
+        );
+      } else {
+        widgets.add(
+          pw.TableHelper.fromTextArray(
+            headers: const [
+              'S.No',
+              'Admission ID',
+              'Student Name',
+              'Place',
+              'State',
+              'Course',
+              'Phone Number',
+              'Handled By',
+              'Date',
+              'Status',
+            ],
+            headerStyle: pw.TextStyle(
+              fontSize: 8,
+              fontWeight: pw.FontWeight.bold,
+              color: black,
+            ),
+            headerDecoration: pw.BoxDecoration(color: redHeaderFill),
+            oddRowDecoration: pw.BoxDecoration(color: redSoftFill),
+            cellStyle: const pw.TextStyle(fontSize: 8, color: black),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 5.5,
+              vertical: 4.5,
+            ),
+            border: redTableBorder,
+            data: List.generate(instRecords.length, (rIdx) {
+              final r = instRecords[rIdx];
+              return [
+                '${rIdx + 1}',
+                _pdfSafeText(r.admissionId),
+                _pdfSafeText(r.studentName),
+                _pdfSafeText(r.place),
+                _pdfSafeText(r.state),
+                _pdfSafeText(r.courseName),
+                _pdfSafeText(r.phoneNumber),
+                _pdfSafeText(r.handledByName),
+                DateFormat('dd MMM yyyy').format(r.createdAt),
+                _statusLabel(r.status),
+              ];
+            }),
+          ),
+        );
+      }
+      widgets.add(pw.SizedBox(height: 8));
+    }
+
+    final unmatchedRecords = records
+        .where((r) => !matchedInstIds.contains(r.institutionId))
+        .toList();
+    if (unmatchedRecords.isNotEmpty) {
+      widgets.addAll([
+        pw.SizedBox(height: 10),
+        pw.Divider(color: redBorder, thickness: 1.0),
+        pw.SizedBox(height: 8),
+        pw.Text(
+          'Other Enquiry Records (${unmatchedRecords.length})',
+          style: pw.TextStyle(
+            fontSize: 10,
+            fontWeight: pw.FontWeight.bold,
+            color: black,
+          ),
+        ),
+        pw.SizedBox(height: 6),
+        pw.TableHelper.fromTextArray(
+          headers: const [
+            'S.No',
+            'Admission ID',
+            'Student Name',
+            'Institution Name',
+            'Course',
+            'Phone Number',
+            'Handled By',
+            'Date',
+            'Status',
+          ],
+          headerStyle: pw.TextStyle(
+            fontSize: 8,
+            fontWeight: pw.FontWeight.bold,
+            color: black,
+          ),
+          headerDecoration: pw.BoxDecoration(color: redHeaderFill),
+          oddRowDecoration: pw.BoxDecoration(color: redSoftFill),
+          cellStyle: const pw.TextStyle(fontSize: 8, color: black),
+          cellPadding: const pw.EdgeInsets.symmetric(
+            horizontal: 5.5,
+            vertical: 4.5,
+          ),
+          border: redTableBorder,
+          data: List.generate(unmatchedRecords.length, (rIdx) {
+            final r = unmatchedRecords[rIdx];
+            return [
+              '${rIdx + 1}',
+              _pdfSafeText(r.admissionId),
+              _pdfSafeText(r.studentName),
+              _pdfSafeText(r.institutionName),
+              _pdfSafeText(r.courseName),
+              _pdfSafeText(r.phoneNumber),
+              _pdfSafeText(r.handledByName),
+              DateFormat('dd MMM yyyy').format(r.createdAt),
+              _statusLabel(r.status),
+            ];
+          }),
+        ),
+      ]);
     }
 
     return widgets;
@@ -1448,13 +1625,15 @@ class AdmissionExportService {
         includeAdmissionAdminBreakdown || normalizedAdminScope.isNotEmpty;
     final hasInstHierarchy =
         institutions != null && courses != null && !showAdminSection;
-    final resolvedAdmins = showAdminSection
+    final resolvedAdmins = (showAdminSection || hasInstHierarchy)
         ? _resolveAdmissionAdminsForExport(
             records: records,
             admissionAdmins: admissionAdmins,
             scopeAdmissionAdminName: scopeAdmissionAdminName,
           )
         : const <AdmissionAdminAccount>[];
+    final centralRedBorder = PdfColor.fromHex('#DC2626');
+    final centralRedSoftFill = PdfColor.fromHex('#FEF2F2');
     final adminBreakdown = showAdminSection
         ? buildAdmissionAdminEnquirySummary(
             records,
@@ -1529,14 +1708,18 @@ class AdmissionExportService {
                         style: pw.TextStyle(
                           fontSize: 16,
                           fontWeight: pw.FontWeight.bold,
-                          color: PdfColor.fromHex('#14213D'),
+                          color: hasInstHierarchy
+                              ? PdfColors.black
+                              : PdfColor.fromHex('#14213D'),
                         ),
                       ),
                       pw.Text(
                         _pdfSafeText(headerSubtitle),
                         style: pw.TextStyle(
                           fontSize: 10,
-                          color: PdfColor.fromHex('#64748B'),
+                          color: hasInstHierarchy
+                              ? PdfColors.black
+                              : PdfColor.fromHex('#64748B'),
                         ),
                       ),
                     ],
@@ -1548,11 +1731,17 @@ class AdmissionExportService {
                 children: [
                   pw.Text(
                     'Downloaded By: ${_pdfSafeText(downloadedBy)}',
-                    style: const pw.TextStyle(fontSize: 10),
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      color: hasInstHierarchy ? PdfColors.black : null,
+                    ),
                   ),
                   pw.Text(
                     'Download Date: $dateStr',
-                    style: const pw.TextStyle(fontSize: 10),
+                    style: pw.TextStyle(
+                      fontSize: 10,
+                      color: hasInstHierarchy ? PdfColors.black : null,
+                    ),
                   ),
                 ],
               ),
@@ -1562,9 +1751,15 @@ class AdmissionExportService {
           pw.Container(
             padding: const pw.EdgeInsets.all(12),
             decoration: pw.BoxDecoration(
-              color: PdfColor.fromHex('#F4F6FB'),
+              color: hasInstHierarchy
+                  ? centralRedSoftFill
+                  : PdfColor.fromHex('#F4F6FB'),
               borderRadius: pw.BorderRadius.circular(8),
-              border: pw.Border.all(color: PdfColor.fromHex('#DCE3F2')),
+              border: pw.Border.all(
+                color: hasInstHierarchy
+                    ? centralRedBorder
+                    : PdfColor.fromHex('#DCE3F2'),
+              ),
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
@@ -1575,12 +1770,37 @@ class AdmissionExportService {
                     '${resolvedAdmins.isNotEmpty ? resolvedAdmins.length : adminBreakdown.length}',
                   ),
                 if (showAdminSection) _pdfStat('Today Enquiries', '$todayTotal'),
-                _pdfStat('Total Enquiries', '${s.total}'),
-                _pdfStat('Completed', '${s.completed}'),
-                _pdfStat('Processing', '${s.processing}'),
-                _pdfStat('Denied', '${s.denied}'),
+                _pdfStat(
+                  'Total Enquiries',
+                  '${s.total}',
+                  valueColor: hasInstHierarchy ? PdfColors.black : null,
+                  labelColor: hasInstHierarchy ? PdfColors.black : null,
+                ),
+                _pdfStat(
+                  'Completed',
+                  '${s.completed}',
+                  valueColor: hasInstHierarchy ? PdfColors.black : null,
+                  labelColor: hasInstHierarchy ? PdfColors.black : null,
+                ),
+                _pdfStat(
+                  'Processing',
+                  '${s.processing}',
+                  valueColor: hasInstHierarchy ? PdfColors.black : null,
+                  labelColor: hasInstHierarchy ? PdfColors.black : null,
+                ),
+                _pdfStat(
+                  'Denied',
+                  '${s.denied}',
+                  valueColor: hasInstHierarchy ? PdfColors.black : null,
+                  labelColor: hasInstHierarchy ? PdfColors.black : null,
+                ),
                 if (hasInstHierarchy)
-                  _pdfStat('Total Institutions', '${institutions.length}')
+                  _pdfStat(
+                    'Total Institutions',
+                    '${institutions.length}',
+                    valueColor: PdfColors.black,
+                    labelColor: PdfColors.black,
+                  )
                 else if (!showAdminSection && effectiveScope == null)
                   _pdfStat('Total Institutions', '${instBreakdown.length}'),
               ],
@@ -1597,64 +1817,8 @@ class AdmissionExportService {
               institutions: institutions,
               courses: courses,
               records: records,
+              admins: resolvedAdmins,
             ),
-            pw.Text(
-              'Student Enquiry Records (${records.length})',
-              style: pw.TextStyle(
-                fontSize: 11,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColor.fromHex('#14213D'),
-              ),
-            ),
-            pw.SizedBox(height: 6),
-            if (records.isEmpty)
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.all(12),
-                decoration: pw.BoxDecoration(
-                  color: PdfColor.fromHex('#F8FAFC'),
-                  borderRadius: pw.BorderRadius.circular(6),
-                  border: pw.Border.all(color: PdfColor.fromHex('#E2E8F0')),
-                ),
-                child: pw.Text(
-                  'No individual student enquiry records match this report filter.',
-                  style: pw.TextStyle(
-                    fontSize: 9,
-                    color: PdfColor.fromHex('#475569'),
-                  ),
-                ),
-              )
-            else
-              pw.TableHelper.fromTextArray(
-                headers: _headers,
-                headerStyle: pw.TextStyle(
-                  fontSize: 9,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-                headerDecoration: pw.BoxDecoration(
-                  color: PdfColor.fromHex('#14213D'),
-                ),
-                cellStyle: const pw.TextStyle(fontSize: 8.5),
-                cellPadding: const pw.EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 5,
-                ),
-                data: List.generate(records.length, (i) {
-                  final r = records[i];
-                  return [
-                    '${i + 1}',
-                    _pdfSafeText(r.studentName),
-                    _pdfSafeText(r.place),
-                    _pdfSafeText(r.state),
-                    _pdfSafeText(r.courseName),
-                    _pdfSafeText(r.phoneNumber),
-                    _pdfSafeText(r.institutionName),
-                    _pdfSafeText(r.handledByName),
-                    _statusLabel(r.status),
-                  ];
-                }),
-              ),
           ] else ...[
             if (instBreakdown.isNotEmpty) ...[
               pw.SizedBox(height: 14),
@@ -1779,7 +1943,12 @@ class AdmissionExportService {
     return doc.save();
   }
 
-  static pw.Widget _pdfStat(String label, String value) {
+  static pw.Widget _pdfStat(
+    String label,
+    String value, {
+    PdfColor? valueColor,
+    PdfColor? labelColor,
+  }) {
     return pw.Column(
       children: [
         pw.Text(
@@ -1787,10 +1956,13 @@ class AdmissionExportService {
           style: pw.TextStyle(
             fontSize: 14,
             fontWeight: pw.FontWeight.bold,
-            color: PdfColor.fromHex('#315EFB'),
+            color: valueColor ?? PdfColor.fromHex('#315EFB'),
           ),
         ),
-        pw.Text(label, style: const pw.TextStyle(fontSize: 9)),
+        pw.Text(
+          label,
+          style: pw.TextStyle(fontSize: 9, color: labelColor),
+        ),
       ],
     );
   }
@@ -3101,6 +3273,7 @@ class AdmissionExportService {
             institutions: institutions,
             courses: courses,
             records: records,
+            admins: _resolveAdmissionAdminsForExport(records: records),
           ),
         ],
       ),

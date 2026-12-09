@@ -134,6 +134,7 @@ class _SuperReportsScreenState extends ConsumerState<SuperReportsScreen> {
                     : visibleInstitutions.first.name,
                 institutions: visibleInstitutions,
                 courses: state.courses,
+                admissionAdmins: state.admissionAdmins,
               ),
             ),
             const SizedBox(height: 16),
@@ -463,6 +464,7 @@ class _SuperReportsScreenState extends ConsumerState<SuperReportsScreen> {
                               scopeInstitutionName: inst.name,
                               institutions: [inst],
                               courses: state.courses,
+                              admissionAdmins: state.admissionAdmins,
                               customSubtitle:
                                   'Export ${inst.name} (${inst.shortCode}) enquiries & status breakdown (${matched.length} total).',
                             ),
@@ -696,6 +698,8 @@ class _SuperReportsScreenState extends ConsumerState<SuperReportsScreen> {
                             scopeInstitutionName: institution.name,
                             institutions: [institution],
                             courses: courses,
+                            admissionAdmins:
+                                ref.read(admissionsProvider).admissionAdmins,
                             customSubtitle:
                                 'Export ${institution.name} (${institution.shortCode}) enquiries & status breakdown (${records.length} total).',
                           );
