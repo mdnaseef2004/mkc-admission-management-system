@@ -2075,7 +2075,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('Export Amina Farooq (admissions@mkc.edu)'),
+        find.textContaining('Export Amina Farooq enquiries'),
         findsOneWidget,
       );
       expect(find.text('PDF Report (Landscape)'), findsOneWidget);
@@ -2479,11 +2479,18 @@ void main() {
         admissionAdmins: st.admissionAdmins,
       );
       expect(adminCsv, contains('Total Admission Admins,2'));
+      expect(adminCsv, contains('Table 01: Admission Admin Summary'));
+      expect(adminCsv, contains('Name of Admin'));
+      expect(adminCsv, contains('Total Completed'));
+      expect(adminCsv, contains('In Process'));
+      expect(adminCsv, contains('Table 02: Admin-Wise Institution Enquiries'));
       expect(adminCsv, contains('Amina Farooq'));
       expect(adminCsv, contains('Zainab Khalid'));
       expect(adminCsv, contains('Total Institutions For Admin'));
       expect(adminCsv, contains('MKC School of Engineering & Tech'));
       expect(adminCsv, contains('MKC-2026-01042'));
+      expect(adminCsv, isNot(contains('admissions@mkc.edu')));
+      expect(adminCsv, isNot(contains('zainab@mkc.edu')));
 
       final adminXlsx =
           AdmissionExportService.buildAdmissionAdminHierarchyExcelBytes(

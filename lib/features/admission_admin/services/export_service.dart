@@ -841,7 +841,6 @@ class AdmissionExportService {
     required List<AdmissionAdminAccount> admins,
     required List<AdmissionRecord> records,
     List<InstitutionItem>? institutions,
-    required DateTime reportDate,
   }) {
     final instLookup = <String, InstitutionItem>{
       for (final inst in institutions ?? const <InstitutionItem>[])
@@ -850,7 +849,7 @@ class AdmissionExportService {
     final widgets = <pw.Widget>[
       pw.SizedBox(height: 18),
       pw.Text(
-        'Name of the Admins (${admins.length})',
+        'Table 01: Admission Admin Summary (${admins.length})',
         style: pw.TextStyle(
           fontSize: 11,
           fontWeight: pw.FontWeight.bold,
@@ -861,13 +860,11 @@ class AdmissionExportService {
       pw.TableHelper.fromTextArray(
         headers: const [
           '#',
-          'Admin Name',
-          'Email ID',
-          'Today Enquiries',
-          'Total Enquiries',
-          'Completed',
-          'Processing',
+          'Name of Admin',
+          'Total Enquiry',
+          'Total Completed',
           'Denied',
+          'In Process',
         ],
         headerStyle: pw.TextStyle(
           fontSize: 8.5,
@@ -890,26 +887,28 @@ class AdmissionExportService {
                   .where((r) => matchesAdmissionAdmin(r, admin))
                   .toList();
           final s = _summary(adminRecs);
-          final todayCount = adminRecs
-              .where(
-                (r) => AdmissionRecord.isSameCalendarDay(r.createdAt, reportDate),
-              )
-              .length;
           return [
             '${i + 1}',
             _pdfSafeText(admin.name),
-            admin.email.isEmpty ? '-' : _pdfSafeText(admin.email),
-            '$todayCount',
             '${s.total}',
             '${s.completed}',
-            '${s.processing}',
             '${s.denied}',
+            '${s.processing}',
           ];
         }),
       ),
       pw.SizedBox(height: 16),
       pw.Divider(color: PdfColor.fromHex('#CBD5E1'), thickness: 0.9),
       pw.SizedBox(height: 14),
+      pw.Text(
+        'Table 02: Admin-Wise Institution Enquiries',
+        style: pw.TextStyle(
+          fontSize: 11,
+          fontWeight: pw.FontWeight.bold,
+          color: PdfColor.fromHex('#14213D'),
+        ),
+      ),
+      pw.SizedBox(height: 10),
     ];
 
     final usedColors = <int>{};
@@ -972,7 +971,7 @@ class AdmissionExportService {
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.Text(
-                '${adminIdx + 1}. ${_pdfSafeText(admin.name)}${admin.email.isNotEmpty ? ' (${_pdfSafeText(admin.email)})' : ''}',
+                '${adminIdx + 1}. Admin Name: ${_pdfSafeText(admin.name)}',
                 style: pw.TextStyle(
                   fontSize: 12,
                   fontWeight: pw.FontWeight.bold,
@@ -981,7 +980,7 @@ class AdmissionExportService {
               ),
               pw.SizedBox(height: 3),
               pw.Text(
-                'Count of Enquiries: ${admSum.total} | Completed: ${admSum.completed} | Processing: ${admSum.processing} | Denied: ${admSum.denied} | Total No. of Institutions: $totalInstHandled',
+                'Total Enquiry: ${admSum.total} | Total Completed: ${admSum.completed} | Denied: ${admSum.denied} | In Process: ${admSum.processing} | Institutions: $totalInstHandled',
                 style: pw.TextStyle(
                   fontSize: 8.5,
                   fontWeight: pw.FontWeight.bold,
@@ -1028,23 +1027,9 @@ class AdmissionExportService {
           );
           final instTint = _tintWithWhite(instAccent, 0.11);
 
-          // Group by Course under this Institution
-          final courseOrder = <String>[];
-          final courseRecMap = <String, List<AdmissionRecord>>{};
-          for (final r in instRecs) {
-            final cname = r.courseName.trim().isEmpty
-                ? 'General Course'
-                : r.courseName.trim();
-            if (!courseRecMap.containsKey(cname)) {
-              courseOrder.add(cname);
-              courseRecMap[cname] = [];
-            }
-            courseRecMap[cname]!.add(r);
-          }
-
           if (instIdx > 0) {
             widgets.addAll([
-              pw.SizedBox(height: 8),
+              pw.SizedBox(height: 10),
               pw.Divider(color: PdfColor.fromHex('#CBD5E1'), thickness: 0.75),
               pw.SizedBox(height: 10),
             ]);
@@ -1079,9 +1064,10 @@ class AdmissionExportService {
                   ),
                   pw.SizedBox(height: 3),
                   pw.Text(
-                    'Total No. of Institutions: $totalInstHandled | Courses: ${courseOrder.length} | Enquiries: ${instSum.total} (Completed: ${instSum.completed}, Processing: ${instSum.processing}, Denied: ${instSum.denied})',
+                    'Total Enquiry: ${instSum.total} | Completed: ${instSum.completed} | Denied: ${instSum.denied} | In Process: ${instSum.processing}',
                     style: pw.TextStyle(
-                      fontSize: 8,
+                      fontSize: 8.5,
+                      fontWeight: pw.FontWeight.bold,
                       color: PdfColor.fromHex('#475569'),
                     ),
                   ),
@@ -1089,96 +1075,62 @@ class AdmissionExportService {
               ),
             ),
           );
-          widgets.add(pw.SizedBox(height: 10));
-
-          for (var cIdx = 0; cIdx < courseOrder.length; cIdx++) {
-            final cname = courseOrder[cIdx];
-            final cRecs = courseRecMap[cname]!;
-            final cs = _summary(cRecs);
-            if (cIdx > 0) {
-              widgets.add(pw.SizedBox(height: 12));
-            }
-            widgets.add(
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
+          widgets.add(pw.SizedBox(height: 6));
+          widgets.add(
+            pw.TableHelper.fromTextArray(
+              headers: const [
+                '#',
+                'Admission ID',
+                'Student Name',
+                'Course',
+                'Place / State',
+                'Phone Number',
+                'Date',
+                'Status',
+              ],
+              headerStyle: pw.TextStyle(
+                fontSize: 8,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColors.white,
+              ),
+              headerDecoration: pw.BoxDecoration(color: instAccent),
+              oddRowDecoration: pw.BoxDecoration(
+                color: _tintWithWhite(instAccent, 0.04),
+              ),
+              cellStyle: const pw.TextStyle(fontSize: 8),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 7,
+                vertical: 5.5,
+              ),
+              border: pw.TableBorder(
+                top: pw.BorderSide(color: instAccent, width: 0.9),
+                bottom: pw.BorderSide(color: instAccent, width: 0.9),
+                left: pw.BorderSide(color: instAccent, width: 0.9),
+                right: pw.BorderSide(color: instAccent, width: 0.9),
+                horizontalInside: pw.BorderSide(
+                  color: _tintWithWhite(instAccent, 0.48),
+                  width: 0.65,
                 ),
-                decoration: pw.BoxDecoration(
-                  color: _tintWithWhite(instAccent, 0.06),
-                  border: pw.Border(
-                    left: pw.BorderSide(color: instAccent, width: 3),
-                    top: pw.BorderSide(color: instAccent, width: 0.8),
-                    right: pw.BorderSide(color: instAccent, width: 0.8),
-                    bottom: pw.BorderSide(color: instAccent, width: 0.8),
-                  ),
-                ),
-                child: pw.Text(
-                  'Course ${cIdx + 1}: ${_pdfSafeText(cname)} | Total: ${cs.total} (Completed: ${cs.completed}, Processing: ${cs.processing}, Denied: ${cs.denied})',
-                  style: pw.TextStyle(
-                    fontSize: 9,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColor.fromHex('#14213D'),
-                  ),
+                verticalInside: pw.BorderSide(
+                  color: _tintWithWhite(instAccent, 0.48),
+                  width: 0.65,
                 ),
               ),
-            );
-            widgets.add(pw.SizedBox(height: 5));
-            widgets.add(
-              pw.TableHelper.fromTextArray(
-                headers: const [
-                  '#',
-                  'Admission ID',
-                  'Student Name',
-                  'Place / State',
-                  'Phone Number',
-                  'Date',
-                  'Status',
-                ],
-                headerStyle: pw.TextStyle(
-                  fontSize: 8,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.white,
-                ),
-                headerDecoration: pw.BoxDecoration(color: instAccent),
-                oddRowDecoration: pw.BoxDecoration(
-                  color: _tintWithWhite(instAccent, 0.04),
-                ),
-                cellStyle: const pw.TextStyle(fontSize: 8),
-                cellPadding: const pw.EdgeInsets.symmetric(
-                  horizontal: 7,
-                  vertical: 5.5,
-                ),
-                border: pw.TableBorder(
-                  top: pw.BorderSide(color: instAccent, width: 0.9),
-                  bottom: pw.BorderSide(color: instAccent, width: 0.9),
-                  left: pw.BorderSide(color: instAccent, width: 0.9),
-                  right: pw.BorderSide(color: instAccent, width: 0.9),
-                  horizontalInside: pw.BorderSide(
-                    color: _tintWithWhite(instAccent, 0.48),
-                    width: 0.65,
-                  ),
-                  verticalInside: pw.BorderSide(
-                    color: _tintWithWhite(instAccent, 0.48),
-                    width: 0.65,
-                  ),
-                ),
-                data: List.generate(cRecs.length, (rIdx) {
-                  final rec = cRecs[rIdx];
-                  return [
-                    '${rIdx + 1}',
-                    _pdfSafeText(rec.admissionId),
-                    _pdfSafeText(rec.studentName),
-                    _pdfSafeText('${rec.place}, ${rec.state}'),
-                    _pdfSafeText(rec.phoneNumber),
-                    DateFormat('dd MMM yyyy').format(rec.createdAt),
-                    _statusLabel(rec.status),
-                  ];
-                }),
-              ),
-            );
-          }
+              data: List.generate(instRecs.length, (rIdx) {
+                final rec = instRecs[rIdx];
+                return [
+                  '${rIdx + 1}',
+                  _pdfSafeText(rec.admissionId),
+                  _pdfSafeText(rec.studentName),
+                  _pdfSafeText(rec.courseName),
+                  _pdfSafeText('${rec.place}, ${rec.state}'),
+                  _pdfSafeText(rec.phoneNumber),
+                  DateFormat('dd MMM yyyy').format(rec.createdAt),
+                  _statusLabel(rec.status),
+                ];
+              }),
+            ),
+          );
           widgets.add(pw.SizedBox(height: 10));
         }
         widgets.add(pw.SizedBox(height: 8));
@@ -1207,65 +1159,125 @@ class AdmissionExportService {
     sb.writeln('Processing,${s.processing}');
     sb.writeln('Denied,${s.denied}');
     sb.writeln();
+
+    // Table 01: Admin summary (Name only, no email)
+    sb.writeln(esc('Table 01: Admission Admin Summary'));
     sb.writeln(
-      [
-        'Admin S.No',
-        'Admin Name',
-        'Admin Total Enquiries',
-        'Institution Name',
-        'Total Institutions For Admin',
-        'Course',
-        'Admission ID',
-        'Student Name',
-        'Phone Number',
-        'Status',
-      ].map(esc).join(','),
+      ['#', 'Name of Admin', 'Total Enquiry', 'Total Completed', 'Denied', 'In Process']
+          .map(esc)
+          .join(','),
     );
+    for (var i = 0; i < admins.length; i++) {
+      final admin = admins[i];
+      final admRecs = admins.length == 1 && admin.id == 'scope-admin'
+          ? records
+          : records.where((r) => matchesAdmissionAdmin(r, admin)).toList();
+      final admSum = _summary(admRecs);
+      sb.writeln(
+        [
+          '${i + 1}',
+          esc(admin.name),
+          '${admSum.total}',
+          '${admSum.completed}',
+          '${admSum.denied}',
+          '${admSum.processing}',
+        ].join(','),
+      );
+    }
+
+    sb.writeln();
+    sb.writeln(esc('Table 02: Admin-Wise Institution Enquiries'));
     for (var aIdx = 0; aIdx < admins.length; aIdx++) {
       final admin = admins[aIdx];
       final admRecs = admins.length == 1 && admin.id == 'scope-admin'
           ? records
           : records.where((r) => matchesAdmissionAdmin(r, admin)).toList();
-      final distinctInstCount = admRecs
-          .map(
-            (r) => r.institutionId.isNotEmpty
-                ? r.institutionId
-                : r.institutionName.trim().toLowerCase(),
-          )
-          .toSet()
-          .length;
+      final admSum = _summary(admRecs);
+
+      final instOrder = <String>[];
+      final instRecMap = <String, List<AdmissionRecord>>{};
+      final instNameMap = <String, String>{};
+      for (final r in admRecs) {
+        final key = r.institutionId.isNotEmpty
+            ? r.institutionId
+            : r.institutionName.trim().toLowerCase();
+        if (!instRecMap.containsKey(key)) {
+          instOrder.add(key);
+          instRecMap[key] = [];
+          instNameMap[key] = r.institutionName.trim().isEmpty
+              ? 'Unassigned Institution'
+              : r.institutionName.trim();
+        }
+        instRecMap[key]!.add(r);
+      }
+
+      sb.writeln();
+      sb.writeln(
+        [
+          esc('Admin Name'),
+          esc(admin.name),
+          esc('Total Enquiry'),
+          '${admSum.total}',
+          esc('Completed'),
+          '${admSum.completed}',
+          esc('Denied'),
+          '${admSum.denied}',
+          esc('In Process'),
+          '${admSum.processing}',
+          esc('Total Institutions For Admin'),
+          '${instOrder.length}',
+        ].join(','),
+      );
       if (admRecs.isEmpty) {
-        sb.writeln(
-          [
-            '${aIdx + 1}',
-            esc(admin.name),
-            '0',
-            esc('-'),
-            '0',
-            esc('-'),
-            esc('-'),
-            esc('No records'),
-            esc('-'),
-            esc('-'),
-          ].join(','),
-        );
+        sb.writeln(esc('No enquiries handled yet.'));
         continue;
       }
-      for (final rec in admRecs) {
+
+      for (final instKey in instOrder) {
+        final instName = instNameMap[instKey]!;
+        final instRecs = instRecMap[instKey]!;
+        final instSum = _summary(instRecs);
         sb.writeln(
           [
-            '${aIdx + 1}',
-            esc(admin.name),
-            '${admRecs.length}',
-            esc(rec.institutionName),
-            '$distinctInstCount',
-            esc(rec.courseName),
-            esc(rec.admissionId),
-            esc(rec.studentName),
-            esc(rec.phoneNumber),
-            esc(_statusLabel(rec.status)),
+            esc('Institution Name'),
+            esc(instName),
+            esc('Total Enquiry'),
+            '${instSum.total}',
+            esc('Completed'),
+            '${instSum.completed}',
+            esc('Denied'),
+            '${instSum.denied}',
+            esc('In Process'),
+            '${instSum.processing}',
           ].join(','),
         );
+        sb.writeln(
+          [
+            '#',
+            'Admission ID',
+            'Student Name',
+            'Course',
+            'Place / State',
+            'Phone Number',
+            'Date',
+            'Status',
+          ].map(esc).join(','),
+        );
+        for (var rIdx = 0; rIdx < instRecs.length; rIdx++) {
+          final rec = instRecs[rIdx];
+          sb.writeln(
+            [
+              '${rIdx + 1}',
+              esc(rec.admissionId),
+              esc(rec.studentName),
+              esc(rec.courseName),
+              esc('${rec.place}, ${rec.state}'),
+              esc(rec.phoneNumber),
+              esc(DateFormat('dd MMM yyyy').format(rec.createdAt)),
+              esc(_statusLabel(rec.status)),
+            ].join(','),
+          );
+        }
       }
     }
     return sb.toString();
@@ -1299,56 +1311,115 @@ class AdmissionExportService {
       xl.IntCellValue(s.denied),
     ]);
     sheet.appendRow([xl.TextCellValue('')]);
+    sheet.appendRow([xl.TextCellValue('Table 01: Admission Admin Summary')]);
     sheet.appendRow([
-      xl.TextCellValue('Admin S.No'),
-      xl.TextCellValue('Admin Name'),
-      xl.TextCellValue('Institution Name'),
-      xl.TextCellValue('Total Institutions For Admin'),
-      xl.TextCellValue('Course'),
-      xl.TextCellValue('Admission ID'),
-      xl.TextCellValue('Student Name'),
-      xl.TextCellValue('Phone Number'),
-      xl.TextCellValue('Status'),
+      xl.TextCellValue('#'),
+      xl.TextCellValue('Name of Admin'),
+      xl.TextCellValue('Total Enquiry'),
+      xl.TextCellValue('Total Completed'),
+      xl.TextCellValue('Denied'),
+      xl.TextCellValue('In Process'),
     ]);
-    for (var aIdx = 0; aIdx < admins.length; aIdx++) {
-      final admin = admins[aIdx];
+    for (var i = 0; i < admins.length; i++) {
+      final admin = admins[i];
       final admRecs = admins.length == 1 && admin.id == 'scope-admin'
           ? records
           : records.where((r) => matchesAdmissionAdmin(r, admin)).toList();
-      final distinctInstCount = admRecs
-          .map(
-            (r) => r.institutionId.isNotEmpty
-                ? r.institutionId
-                : r.institutionName.trim().toLowerCase(),
-          )
-          .toSet()
-          .length;
+      final admSum = _summary(admRecs);
+      sheet.appendRow([
+        xl.IntCellValue(i + 1),
+        xl.TextCellValue(admin.name),
+        xl.IntCellValue(admSum.total),
+        xl.IntCellValue(admSum.completed),
+        xl.IntCellValue(admSum.denied),
+        xl.IntCellValue(admSum.processing),
+      ]);
+    }
+
+    sheet.appendRow([xl.TextCellValue('')]);
+    sheet.appendRow([xl.TextCellValue('Table 02: Admin-Wise Institution Enquiries')]);
+    for (final admin in admins) {
+      final admRecs = admins.length == 1 && admin.id == 'scope-admin'
+          ? records
+          : records.where((r) => matchesAdmissionAdmin(r, admin)).toList();
+      final admSum = _summary(admRecs);
+
+      final instOrder = <String>[];
+      final instRecMap = <String, List<AdmissionRecord>>{};
+      final instNameMap = <String, String>{};
+      for (final r in admRecs) {
+        final key = r.institutionId.isNotEmpty
+            ? r.institutionId
+            : r.institutionName.trim().toLowerCase();
+        if (!instRecMap.containsKey(key)) {
+          instOrder.add(key);
+          instRecMap[key] = [];
+          instNameMap[key] = r.institutionName.trim().isEmpty
+              ? 'Unassigned Institution'
+              : r.institutionName.trim();
+        }
+        instRecMap[key]!.add(r);
+      }
+
+      sheet.appendRow([xl.TextCellValue('')]);
+      sheet.appendRow([
+        xl.TextCellValue('Admin Name'),
+        xl.TextCellValue(admin.name),
+        xl.TextCellValue('Total Enquiry'),
+        xl.IntCellValue(admSum.total),
+        xl.TextCellValue('Completed'),
+        xl.IntCellValue(admSum.completed),
+        xl.TextCellValue('Denied'),
+        xl.IntCellValue(admSum.denied),
+        xl.TextCellValue('In Process'),
+        xl.IntCellValue(admSum.processing),
+        xl.TextCellValue('Total Institutions For Admin'),
+        xl.IntCellValue(instOrder.length),
+      ]);
       if (admRecs.isEmpty) {
-        sheet.appendRow([
-          xl.IntCellValue(aIdx + 1),
-          xl.TextCellValue(admin.name),
-          xl.TextCellValue('-'),
-          xl.IntCellValue(0),
-          xl.TextCellValue('-'),
-          xl.TextCellValue('-'),
-          xl.TextCellValue('No records'),
-          xl.TextCellValue('-'),
-          xl.TextCellValue('-'),
-        ]);
+        sheet.appendRow([xl.TextCellValue('No enquiries handled yet.')]);
         continue;
       }
-      for (final rec in admRecs) {
+
+      for (final instKey in instOrder) {
+        final instName = instNameMap[instKey]!;
+        final instRecs = instRecMap[instKey]!;
+        final instSum = _summary(instRecs);
         sheet.appendRow([
-          xl.IntCellValue(aIdx + 1),
-          xl.TextCellValue(admin.name),
-          xl.TextCellValue(rec.institutionName),
-          xl.IntCellValue(distinctInstCount),
-          xl.TextCellValue(rec.courseName),
-          xl.TextCellValue(rec.admissionId),
-          xl.TextCellValue(rec.studentName),
-          xl.TextCellValue(rec.phoneNumber),
-          xl.TextCellValue(_statusLabel(rec.status)),
+          xl.TextCellValue('Institution Name'),
+          xl.TextCellValue(instName),
+          xl.TextCellValue('Total Enquiry'),
+          xl.IntCellValue(instSum.total),
+          xl.TextCellValue('Completed'),
+          xl.IntCellValue(instSum.completed),
+          xl.TextCellValue('Denied'),
+          xl.IntCellValue(instSum.denied),
+          xl.TextCellValue('In Process'),
+          xl.IntCellValue(instSum.processing),
         ]);
+        sheet.appendRow([
+          xl.TextCellValue('#'),
+          xl.TextCellValue('Admission ID'),
+          xl.TextCellValue('Student Name'),
+          xl.TextCellValue('Course'),
+          xl.TextCellValue('Place / State'),
+          xl.TextCellValue('Phone Number'),
+          xl.TextCellValue('Date'),
+          xl.TextCellValue('Status'),
+        ]);
+        for (var rIdx = 0; rIdx < instRecs.length; rIdx++) {
+          final rec = instRecs[rIdx];
+          sheet.appendRow([
+            xl.IntCellValue(rIdx + 1),
+            xl.TextCellValue(rec.admissionId),
+            xl.TextCellValue(rec.studentName),
+            xl.TextCellValue(rec.courseName),
+            xl.TextCellValue('${rec.place}, ${rec.state}'),
+            xl.TextCellValue(rec.phoneNumber),
+            xl.TextCellValue(DateFormat('dd MMM yyyy').format(rec.createdAt)),
+            xl.TextCellValue(_statusLabel(rec.status)),
+          ]);
+        }
       }
     }
     final encoded = excel.encode();
@@ -1520,7 +1591,6 @@ class AdmissionExportService {
               admins: resolvedAdmins,
               records: records,
               institutions: institutions,
-              reportDate: now,
             )
           else if (hasInstHierarchy) ...[
             ..._buildInstitutionHierarchyPdfWidgets(

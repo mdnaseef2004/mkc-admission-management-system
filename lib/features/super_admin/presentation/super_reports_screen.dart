@@ -1646,7 +1646,7 @@ class _AdmissionAdminBreakdownCard extends StatelessWidget {
                         admissionAdmins: [admin],
                         institutions: institutions,
                         customSubtitle:
-                            'Export ${admin.name} (${admin.email}) enquiries & status breakdown (${matched.length} total).',
+                            'Export ${admin.name} enquiries & status breakdown (${matched.length} total).',
                       ),
                       icon: const Icon(Icons.download_rounded, size: 15),
                       label: const Text('Export'),
