@@ -25,9 +25,7 @@ class SuperAdminLoginScreen extends ConsumerStatefulWidget {
 class _SuperAdminLoginScreenState extends ConsumerState<SuperAdminLoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController(
-    text: MkcSupabaseService.isEnabled
-        ? kSuperAdminResetEmail
-        : 'superadmin@mkc.edu',
+    text: MkcSupabaseService.isEnabled ? '' : 'superadmin@mkc.edu',
   );
   final _passwordCtrl = TextEditingController(
     text: MkcSupabaseService.isEnabled ? '' : 'MKC@2026',
@@ -138,7 +136,7 @@ class _SuperAdminLoginScreenState extends ConsumerState<SuperAdminLoginScreen> {
                             const SizedBox(height: 18),
                             AppTextField(
                               label: 'Email',
-                              hint: kSuperAdminResetEmail,
+                              hint: 'Enter your email',
                               controller: _emailCtrl,
                               prefixIcon: Icons.admin_panel_settings_outlined,
                               keyboardType: TextInputType.emailAddress,

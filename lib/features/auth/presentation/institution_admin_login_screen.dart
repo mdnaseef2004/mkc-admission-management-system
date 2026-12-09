@@ -148,7 +148,7 @@ class _InstitutionAdminLoginScreenState
                             const SizedBox(height: 18),
                             AppTextField(
                               label: 'Institution Email',
-                              hint: 'institution@mkc.edu',
+                              hint: 'Enter your institution email',
                               controller: _emailCtrl,
                               prefixIcon: Icons.apartment_rounded,
                               keyboardType: TextInputType.emailAddress,

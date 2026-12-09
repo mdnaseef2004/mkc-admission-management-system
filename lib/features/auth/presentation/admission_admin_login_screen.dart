@@ -138,7 +138,7 @@ class _AdmissionAdminLoginScreenState
                             const SizedBox(height: 18),
                             AppTextField(
                               label: 'Email Address',
-                              hint: 'admissions@mkc.edu',
+                              hint: 'Enter your email',
                               controller: _emailCtrl,
                               prefixIcon: Icons.mail_outline_rounded,
                               keyboardType: TextInputType.emailAddress,
