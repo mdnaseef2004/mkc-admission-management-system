@@ -1991,11 +1991,10 @@ void main() {
         find.textContaining('enquiries & status breakdown'),
         findsOneWidget,
       );
-      expect(find.text('PDF Report (Landscape)'), findsOneWidget);
-      expect(
-        find.textContaining('total enquiries, status breakdown'),
-        findsOneWidget,
-      );
+      expect(find.text('Excel'), findsOneWidget);
+      expect(find.text('CSV'), findsOneWidget);
+      expect(find.text('Sheets'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
     },
   );
 
@@ -2078,7 +2077,7 @@ void main() {
         find.textContaining('Export Amina Farooq enquiries'),
         findsOneWidget,
       );
-      expect(find.text('PDF Report (Landscape)'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
 
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -2091,9 +2090,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('Admission Admin-wise total enquiries'),
+        find.textContaining('Export Admission Admin enquiry & status breakdown'),
         findsOneWidget,
       );
+      expect(find.text('PDF'), findsOneWidget);
     },
   );
 
@@ -2305,7 +2305,7 @@ void main() {
         find.textContaining('Locked/Unlocked status.'),
         findsOneWidget,
       );
-      expect(find.text('PDF Report (Landscape)'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
 
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
@@ -2411,7 +2411,7 @@ void main() {
         find.textContaining('total enquiry, completed, on processing & declined'),
         findsOneWidget,
       );
-      expect(find.text('PDF Report (Landscape)'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
     },
   );
 
@@ -2527,8 +2527,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('DOWNLOAD'), findsOneWidget);
-      expect(find.text('PDF Report (Landscape)'), findsOneWidget);
-      expect(find.text('Excel (.xlsx)'), findsOneWidget);
+      expect(find.text('Excel'), findsOneWidget);
+      expect(find.text('CSV'), findsOneWidget);
+      expect(find.text('Sheets'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
+      expect(find.textContaining('Universal comma-separated'), findsNothing);
     },
   );
 
