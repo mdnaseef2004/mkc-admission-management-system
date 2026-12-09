@@ -13,11 +13,13 @@ import '../../../../core/widgets/soft_card.dart';
 /// Shared Add / Edit Admission form. Supports editing existing records without any delete/remove access.
 class AddAdmissionScreen extends ConsumerStatefulWidget {
   final VoidCallback onSavedGoToRecords;
+  final VoidCallback? onSavedGoToDashboard;
   final AdmissionRecord? existingRecord;
 
   const AddAdmissionScreen({
     super.key,
     required this.onSavedGoToRecords,
+    this.onSavedGoToDashboard,
     this.existingRecord,
   });
 
@@ -28,13 +30,13 @@ class AddAdmissionScreen extends ConsumerStatefulWidget {
 class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
+  final _stateCtrl = TextEditingController(text: 'Kerala');
+  final _districtCtrl = TextEditingController(text: 'Kozhikode');
   final _placeCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _editNoteCtrl = TextEditingController();
 
-  String? _selectedState = 'Kerala';
-  String? _selectedDistrict = 'Kozhikode';
   EducationCategory _selectedCategory = EducationCategory.ug;
   String? _selectedCourseName;
   InstitutionItem? _selectedInstitution;
@@ -49,11 +51,11 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
     final rec = widget.existingRecord;
     if (rec != null) {
       _nameCtrl.text = rec.studentName;
+      _stateCtrl.text = rec.state;
+      _districtCtrl.text = rec.district;
       _placeCtrl.text = rec.place;
       _pinCtrl.text = rec.pinCode;
       _phoneCtrl.text = rec.phoneNumber;
-      _selectedState = rec.state;
-      _selectedDistrict = rec.district;
       _selectedCategory = rec.educationCategory;
       _selectedCourseName = rec.courseName;
       final institutions = ref.read(admissionsProvider).institutions;
@@ -68,6 +70,8 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _stateCtrl.dispose();
+    _districtCtrl.dispose();
     _placeCtrl.dispose();
     _pinCtrl.dispose();
     _phoneCtrl.dispose();
@@ -85,12 +89,18 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
     }
 
     setState(() {
-      _selectedState = res.state;
-      _selectedDistrict = res.district;
+      _stateCtrl.text = res.state;
+      if (res.district.isNotEmpty) {
+        _districtCtrl.text = res.district;
+      } else {
+        _districtCtrl.clear();
+      }
       if (res.place.isNotEmpty && _placeCtrl.text.trim().isEmpty) {
         _placeCtrl.text = res.place;
       }
-      _pinLookupBanner = 'PIN matched: ${res.district}, ${res.state}';
+      _pinLookupBanner = res.district.isNotEmpty
+          ? 'PIN matched: ${res.district}, ${res.state}'
+          : 'PIN matched state: ${res.state} — enter or select District';
     });
   }
 
@@ -146,8 +156,10 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
 
   Future<void> _saveForm() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (_selectedState == null || _selectedDistrict == null) {
-      _showError('Please select State and District.');
+    final stateName = _stateCtrl.text.trim();
+    final districtName = _districtCtrl.text.trim();
+    if (stateName.isEmpty || districtName.isEmpty) {
+      _showError('Please enter State and District.');
       return;
     }
 
@@ -222,8 +234,8 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
       final updated = notifier.updateAdmission(
         admissionId: widget.existingRecord!.admissionId,
         studentName: _nameCtrl.text,
-        stateName: _selectedState!,
-        district: _selectedDistrict!,
+        stateName: stateName,
+        district: districtName,
         place: _placeCtrl.text,
         pinCode: _pinCtrl.text,
         phoneNumber: _phoneCtrl.text,
@@ -251,8 +263,8 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
 
     final created = notifier.addAdmission(
       studentName: _nameCtrl.text,
-      stateName: _selectedState!,
-      district: _selectedDistrict!,
+      stateName: stateName,
+      district: districtName,
       place: _placeCtrl.text,
       pinCode: _pinCtrl.text,
       phoneNumber: _phoneCtrl.text,
@@ -284,6 +296,7 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
         ),
       ),
     );
+    (widget.onSavedGoToDashboard ?? widget.onSavedGoToRecords)();
   }
 
   void _showError(String msg) {
@@ -303,8 +316,12 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
     final secondaryText = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
     final statesList = kIndiaStatesAndDistricts.keys.toList()..sort();
-    final districtsList = _selectedState != null
-        ? (kIndiaStatesAndDistricts[_selectedState!] ?? <String>['Other'])
+    final matchedStateKey = kIndiaStatesAndDistricts.keys.cast<String?>().firstWhere(
+          (k) => k?.toLowerCase() == _stateCtrl.text.trim().toLowerCase(),
+          orElse: () => null,
+        );
+    final districtsList = matchedStateKey != null
+        ? (kIndiaStatesAndDistricts[matchedStateKey] ?? <String>[])
         : <String>[];
     final activeInstitutions =
         admissionsState.institutions.where((i) => i.isActive).toList();
@@ -491,35 +508,60 @@ class _AddAdmissionScreenState extends ConsumerState<AddAdmissionScreen> {
                       ],
                       const SizedBox(height: 14),
 
-                      // Searchable State & District Pickers
-                      _SelectorTile(
+                      // Editable + searchable State & District inputs
+                      AppTextField(
                         label: 'State / Union Territory *',
-                        value: _selectedState ?? 'Select State',
-                        icon: Icons.map_outlined,
-                        onTap: () => _pickSearchableString(
-                          title: 'Select State / UT',
-                          options: statesList,
-                          current: _selectedState,
-                          onSelected: (st) {
-                            setState(() {
-                              _selectedState = st;
-                              final dists = kIndiaStatesAndDistricts[st] ?? [];
-                              _selectedDistrict = dists.isNotEmpty ? dists.first : null;
-                            });
-                          },
+                        hint: 'Enter or select state',
+                        controller: _stateCtrl,
+                        prefixIcon: Icons.map_outlined,
+                        validator: (v) => v == null || v.trim().length < 2
+                            ? 'Enter State / UT'
+                            : null,
+                        suffixIcon: IconButton(
+                          tooltip: 'Choose State from list',
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                          onPressed: () => _pickSearchableString(
+                            title: 'Select State / UT',
+                            options: statesList,
+                            current: _stateCtrl.text.trim(),
+                            onSelected: (st) {
+                              setState(() {
+                                _stateCtrl.text = st;
+                                final dists =
+                                    kIndiaStatesAndDistricts[st] ?? <String>[];
+                                if (dists.isNotEmpty) {
+                                  _districtCtrl.text = dists.first;
+                                }
+                              });
+                            },
+                          ),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      _SelectorTile(
+                      AppTextField(
                         label: 'District *',
-                        value: _selectedDistrict ?? 'Select District',
-                        icon: Icons.location_city_outlined,
-                        onTap: () => _pickSearchableString(
-                          title: 'Select District (${_selectedState ?? ''})',
-                          options: districtsList,
-                          current: _selectedDistrict,
-                          onSelected: (d) => setState(() => _selectedDistrict = d),
-                        ),
+                        hint: 'Enter or select district',
+                        controller: _districtCtrl,
+                        prefixIcon: Icons.location_city_outlined,
+                        validator: (v) => v == null || v.trim().length < 2
+                            ? 'Enter District'
+                            : null,
+                        suffixIcon: districtsList.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Choose District from list',
+                                icon: const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                ),
+                                onPressed: () => _pickSearchableString(
+                                  title:
+                                      'Select District (${matchedStateKey ?? _stateCtrl.text.trim()})',
+                                  options: districtsList,
+                                  current: _districtCtrl.text.trim(),
+                                  onSelected: (d) =>
+                                      setState(() => _districtCtrl.text = d),
+                                ),
+                              ),
                       ),
                       const SizedBox(height: 14),
                       AppTextField(
@@ -747,62 +789,6 @@ class EditAdmissionScreen extends StatelessWidget {
           onSavedGoToRecords: () => Navigator.of(context).pop(),
         ),
       ),
-    );
-  }
-}
-
-class _SelectorTile extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _SelectorTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryText = isDark ? AppColors.darkTextPrimary : AppColors.deepNavy;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTypography.medium(size: 13, color: primaryText)),
-        const SizedBox(height: 8),
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkInputFill : AppColors.lightInputFill,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: AppColors.lightTextSecondary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    value,
-                    style: AppTypography.regular(size: 14, color: primaryText),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

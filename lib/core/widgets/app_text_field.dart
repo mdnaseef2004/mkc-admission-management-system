@@ -12,6 +12,7 @@ class AppTextField extends StatefulWidget {
   final String? Function(String?)? validator;
   final TextInputAction textInputAction;
   final void Function(String)? onFieldSubmitted;
+  final Widget? suffixIcon;
 
   const AppTextField({
     super.key,
@@ -24,6 +25,7 @@ class AppTextField extends StatefulWidget {
     this.validator,
     this.textInputAction = TextInputAction.next,
     this.onFieldSubmitted,
+    this.suffixIcon,
   });
 
   @override
@@ -69,7 +71,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     ),
                     tooltip: _obscure ? 'Show password' : 'Hide password',
                   )
-                : null,
+                : widget.suffixIcon,
           ),
         ),
       ],

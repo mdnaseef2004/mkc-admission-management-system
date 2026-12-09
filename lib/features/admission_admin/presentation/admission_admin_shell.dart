@@ -34,6 +34,7 @@ class _AdmissionAdminShellState extends ConsumerState<AdmissionAdminShell> {
         },
       ),
       AddAdmissionScreen(
+        onSavedGoToDashboard: () => setState(() => _tabIndex = 0),
         onSavedGoToRecords: () => setState(() => _tabIndex = 2),
       ),
       const AdmissionRecordsScreen(),

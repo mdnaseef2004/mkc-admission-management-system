@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mkc_admission/core/data/india_locations.dart';
 import 'package:mkc_admission/core/models/admin_role.dart';
 import 'package:mkc_admission/core/models/admission_models.dart';
 import 'package:mkc_admission/core/router/app_router.dart';
@@ -8,6 +9,7 @@ import 'package:mkc_admission/core/services/supabase_service.dart';
 import 'package:mkc_admission/core/state/admissions_provider.dart';
 import 'package:mkc_admission/core/state/auth_provider.dart';
 import 'package:mkc_admission/core/widgets/status_badge.dart';
+import 'package:mkc_admission/features/admission_admin/presentation/admission_admin_shell.dart';
 import 'package:mkc_admission/features/admission_admin/presentation/admission_dashboard_screen.dart';
 import 'package:mkc_admission/features/admission_admin/presentation/admission_records_screen.dart';
 import 'package:mkc_admission/features/institution_admin/presentation/institution_applications_screen.dart';
@@ -455,6 +457,100 @@ void main() {
             .any((r) => r.admissionId == 'MKC-2026-01042'),
         isFalse,
       );
+    },
+  );
+
+  testWidgets(
+    'Admission Admin PIN auto-fills State & District, allows manual editing, and returns to Dashboard after submit',
+    (tester) async {
+      // Check expanded Indian PIN prefix lookups
+      final mpm = lookupIndianPin('676121');
+      expect(mpm?.state, 'Kerala');
+      expect(mpm?.district, 'Malappuram');
+      final tcr = lookupIndianPin('680001');
+      expect(tcr?.state, 'Kerala');
+      expect(tcr?.district, 'Thrissur');
+      final ksd = lookupIndianPin('671121');
+      expect(ksd?.state, 'Kerala');
+      expect(ksd?.district, 'Kasaragod');
+      final guj = lookupIndianPin('380015');
+      expect(guj?.state, 'Gujarat');
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(authSessionProvider.notifier).signIn(
+            role: AdminRole.admissionAdmin,
+            email: 'admissions@mkc.edu',
+            password: r'MKC@2026',
+          );
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: AdmissionAdminShell()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch to Add Admission tab via Quick Add
+      await tester.tap(find.text('Quick Add'));
+      await tester.pumpAndSettle();
+      expect(find.text('New Admission Entry'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter full student name'),
+        'Salman Faris',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '+91 98765 43210'),
+        '9895667788',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, '673586 (auto-fills location when known)'),
+        '676121',
+      );
+      await tester.pumpAndSettle();
+
+      // Auto-filled State & District appear inside the editable fields
+      expect(find.textContaining('PIN matched: Malappuram, Kerala'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Kerala'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Malappuram'), findsOneWidget);
+
+      // Admin can also manually edit District and State
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kerala'),
+        'Tamil Nadu',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Malappuram'),
+        'Nilgiris',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'e.g. Kaithapoyil'),
+        'Gudalur',
+      );
+
+      await tester.ensureVisible(find.text('Save Admission'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save Admission'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      // Returned automatically to Dashboard
+      expect(find.text('Total Entered'), findsOneWidget);
+      expect(find.text('Daily Admissions'), findsOneWidget);
+
+      final saved = container
+          .read(admissionsProvider)
+          .records
+          .firstWhere((r) => r.studentName == 'Salman Faris');
+      expect(saved.state, 'Tamil Nadu');
+      expect(saved.district, 'Nilgiris');
+      expect(saved.place, 'Gudalur');
     },
   );
 }
